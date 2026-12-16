@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LNCHR</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="main" id="mainArea">
+    <div class="navbar">
+      <div class="icon">
+        <h2 class="logo">Proverbs 16:3</h2>
+      </div>
+      <div class="gui-visibility-bar" id="guiVisibilityBar">
+        <button type="button" class="gui-visibility-btn" id="toggleAllGuisBtn" title="Slide out or unslide all 3 GUIs (Alt+H)">
+          Hide All 3
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content Popup GUI -->
+    <div class="gui-modal" id="guiModal" style="display: none;">
+      <div class="gui-header">
+        <div class="gui-tabs">
+          <button type="button" class="gui-tab" id="tabEditorBtn">Song Editor</button>
+          <button type="button" class="gui-tab" id="tabLiveBtn">
+            <span class="live-dot"></span>Live Mode
+          </button>
+        </div>
+        <button type="button" class="gui-close" id="closeGuiBtn" aria-label="Close GUI">×</button>
+      </div>
+
+      <!-- SONG EDITOR PANEL -->
+      <div class="gui-body" id="editorView">
+        <!-- Visible List of Songs Currently in Song Editor (Click Any Song to Edit) -->
+        <div class="editor-songs-bar">
+          <div class="editor-songs-header">
+            <span class="gui-label inline-label">Songs in Song Editor</span>
+            <span class="editor-songs-count" id="editorSongsCount">0 songs</span>
+          </div>
+          <div class="editor-songs-list" id="editorSongsList"></div>
+        </div>
+
+        <!-- Song Editor Controls (Only Song list Sends Saved Songs to Song Editor) -->
+        <div class="playlist-bar">
+          <div class="playlist-row">
+            <label class="gui-label inline-label" for="songTitleInput">Song Title</label>
+            <input
+              type="text"
+              id="songTitleInput"
+              class="playlist-name-input"
+              placeholder="Enter song title..."
+            >
+            <button type="button" class="gui-btn accent" id="saveEditorEntryBtn">Save / Update Song</button>
+            <button type="button" class="gui-btn" id="newEditorEntryBtn">+ New Editor Song</button>
+            <button type="button" class="gui-btn danger" id="removeFromEditorBtn">Remove from Editor</button>
+          </div>
+        </div>
+
+        <div class="gui-toolbar">
+          <span class="gui-tag" id="activeEditorBadge">SONG EDITOR: READY</span>
+          <div class="gui-actions">
+            <button type="button" class="gui-btn" id="verseUpBtn">↑ Move Verse Up</button>
+            <button type="button" class="gui-btn" id="verseDownBtn">↓ Move Verse Down</button>
+          </div>
+        </div>
+
+        <!-- Per-Verse Output -->
+        <div class="gui-label">Lyrics &amp; Chords Output (Per Verse — Words Above, Editable Chords Below)</div>
+        <div class="verse-output" id="verseOutputBox"></div>
+
+        <!-- Chord Editor with Enter-to-Proceed + Beside & Under Slots -->
+        <div class="chords-section" id="chordsSection">
+          <div class="chords-header">
+            <label class="gui-label inline-label" id="chordsVerseLabel" for="chordsInput">
+              Chords — Verse 1
+            </label>
+            <span class="chords-hint">Press <strong>Enter</strong> to proceed • Add slots <strong>beside</strong> or <strong>under</strong></span>
+          </div>
+
+          <div class="chord-stepper-bar">
+            <input
+              type="text"
+              id="chordsInput"
+              class="chords-input"
+              placeholder="Type a chord and press Enter..."
+            >
+            <button type="button" class="gui-btn accent" id="nextChordStepBtn">Enter / Next ↵</button>
+            <button type="button" class="gui-btn" id="addSlotBesideBtn">+ Beside</button>
+            <button type="button" class="gui-btn" id="addSlotUnderBtn">+ Under</button>
+          </div>
+
+          <div class="chords-preview" id="chordsPreviewBox"></div>
+        </div>
+
+        <!-- Editable Lyrics Input Below -->
+        <label class="gui-label" for="lyricsInputArea">
+          Editable Lyrics Input (separate verses with a blank line or [Verse / Chorus / Bridge] tag)
+        </label>
+        <textarea
+          id="lyricsInputArea"
+          class="lyrics-input"
+          rows="4"
+          placeholder="Type or edit lyrics here, or use Song list to send a saved song into Song Editor..."
+        ></textarea>
+      </div>
+
+      <!-- LIVE MODE PANEL (Uses Songs Inputted from Song Editor Only) -->
+      <div class="gui-body live-gui-body" id="liveView" style="display: none;">
+        <div class="gui-toolbar">
+          <span class="gui-tag live-tag" id="livePlaylistBadge">
+            <span class="live-dot"></span>LIVE MODE — SONG EDITOR SOURCE
+          </span>
+        </div>
+
+        <div class="gui-label">Live Verse &amp; Chords Stage</div>
+        <div class="live-stage" id="liveStageBox"></div>
+
+        <!-- Clickable Section Navigator (Verse, Chorus, Bridge, etc.) Above Editor Songs -->
+        <div class="live-section-nav-wrap" id="liveSectionNavWrap">
+          <div class="live-section-nav-header">
+            <span class="gui-label inline-label">Jump to Section</span>
+            <span class="live-section-nav-hint">Click Verse, Chorus, Bridge, or any part to go directly there</span>
+          </div>
+          <div class="live-section-nav" id="liveSectionNav"></div>
+        </div>
+
+        <!-- Editor Songs Selector -->
+        <div class="playlist-bar live-playlist-bar live-playlist-bar--below-stage" id="liveEditorSongsBar">
+          <div class="playlist-row">
+            <label class="gui-label inline-label" for="liveEditorSongSelect">Editor Songs</label>
+            <select id="liveEditorSongSelect" class="playlist-select"></select>
+            <button type="button" class="gui-btn" id="livePrevSongBtn">◀ Prev Song</button>
+            <button type="button" class="gui-btn" id="liveNextSongBtn">Next Song ▶</button>
+          </div>
+        </div>
+
+        <!-- Section Navigation Controls Below Editor Songs -->
+        <div class="live-section-controls-bar" id="liveSectionControlsBar">
+          <div class="gui-actions">
+            <button type="button" class="gui-btn" id="livePrevVerseBtn">↑ Prev Section</button>
+            <button type="button" class="gui-btn" id="liveNextVerseBtn">↓ Next Section</button>
+            <button type="button" class="gui-btn" id="liveMoveUpBtn">Move Section Up</button>
+            <button type="button" class="gui-btn" id="liveMoveDownBtn">Move Section Down</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Unslide Arrow Positioned Beside the GUIs -->
+    <div class="gui-unhide-arrow-group" id="guiUnhideArrowGroup" style="display: none;"></div>
+
+    <!-- Right / Mobile Dock Stack for the 3 GUIs -->
+    <div class="gui-dock-stack" id="guiDockStack">
+      <!-- GUI 1: Song Editor -->
+      <aside class="sidebar sidebar-editor" id="sidebarEditor">
+        <div class="sidebar-top">
+          <button type="button" class="sidebar-open-btn" id="openEditorBtn">Song Editor</button>
+          <div class="sidebar-top-actions">
+            <button type="button" class="sidebar-hide-btn" id="hideEditorBtn" title="Slide Song Editor right">Hide</button>
+            <button type="button" class="sidebar-plus-btn" id="plusEditorBtn" title="Toggle drawer">+</button>
+          </div>
+        </div>
+        <div class="sidebar-drawer" id="drawerEditor" style="display: none;">
+          Click <strong>Song Editor</strong> to see, select, and edit songs. Only <strong>Song list</strong> sends saved songs into Song Editor.
+        </div>
+      </aside>
+
+      <!-- GUI 2: Live Mode -->
+      <aside class="sidebar sidebar-live" id="sidebarLive">
+        <div class="sidebar-top">
+          <button type="button" class="sidebar-open-btn" id="openLiveBtn">
+            <span class="live-dot"></span>Live Mode
+          </button>
+          <div class="sidebar-top-actions">
+            <button type="button" class="sidebar-hide-btn" id="hideLiveBtn" title="Slide Live Mode right">Hide</button>
+            <button type="button" class="sidebar-plus-btn" id="plusLiveBtn" title="Toggle drawer">+</button>
+          </div>
+        </div>
+        <div class="sidebar-drawer" id="drawerLive" style="display: none;">
+          Click <strong>Live Mode</strong> to present songs from Song Editor.
+        </div>
+      </aside>
+
+      <!-- GUI 3: Song list GUI (Sole Source to Give a Song to Song Editor) -->
+      <aside class="sidebar sidebar-songlist" id="sidebarSongList">
+        <div class="sidebar-top">
+          <button type="button" class="sidebar-open-btn" id="openSongListBtn">Song list</button>
+          <div class="sidebar-top-actions">
+            <button type="button" class="sidebar-hide-btn" id="hideSongListBtn" title="Slide Song list right">Hide</button>
+            <button type="button" class="sidebar-plus-btn" id="plusSongListBtn" title="Toggle drawer">−</button>
+          </div>
+        </div>
+        <div class="sidebar-drawer songlist-sidebar-drawer" id="drawerSongList">
+          <div class="songlist-sidebar-actions">
+            <button type="button" class="gui-btn accent mini-save-btn" id="sidebarSaveCurrentBtn">Save Current</button>
+            <button type="button" class="gui-btn mini-save-btn" id="sidebarNewSongBtn">+ Song</button>
+          </div>
+          <div class="saved-songs-list" id="savedSongsSidebarList"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'lnchr_song_editor_and_list_v13';
+      const LEGACY_KEYS = [
+        'lnchr_song_editor_and_list_v12',
+        'lnchr_song_editor_and_list_v11',
+        'lnchr_song_editor_and_list_v10',
+        'lnchr_song_editor_and_list_v9',
+        'lnchr_song_editor_and_list_v8',
+        'lnchr_song_editor_and_list_v7',
+        'lnchr_song_editor_and_list_v6',
+        'lnchr_lyrics_and_playlist_v5',
+        'lnchr_lyrics_and_playlist_v4',
+        'lnchr_saved_playlists_v3',
+        'lnchr_saved_playlists_v2'
+      ];
+
+      const DEFAULT_SONGLIST = {
+        'Song With A Song Unto It': {
+          lyrics: [
+            '[Verse 1]',
+            'SONG WITH A SONG UNTO IT',
+            '',
+            '[Chorus]',
+            'SING A NEW SONG UNTO THE LORD'
+          ].join('\n'),
+          chords: {
+            0: [['C', 'G', 'F', 'W', 'Am']],
+            1: [['F', 'G', 'Em', 'Am']]
+          }
+        },
+        'Acoustic Session': {
+          lyrics: [
+            '[Verse 1]',
+            'Two chords on a wooden frame,',
+            'Soft hums in the dim room.',
+            '',
+            '[Chorus]',
+            'Sing it low till the streetlights fade,',
+            'Nothing left to prove.'
+          ].join('\n'),
+          chords: {
+            0: [['G', 'D/F#', 'Em7', 'C']],
+            1: [['Cadd9', 'G/B', 'Am7', 'D']]
+          }
+        }
+      };
+
+      const guiModal = document.getElementById('guiModal');
+      const tabEditorBtn = document.getElementById('tabEditorBtn');
+      const tabLiveBtn = document.getElementById('tabLiveBtn');
+      const editorView = document.getElementById('editorView');
+      const liveView = document.getElementById('liveView');
+      const closeGuiBtn = document.getElementById('closeGuiBtn');
+
+      const guiDockStack = document.getElementById('guiDockStack');
+      const sidebarEditor = document.getElementById('sidebarEditor');
+      const sidebarLive = document.getElementById('sidebarLive');
+      const sidebarSongList = document.getElementById('sidebarSongList');
+
+      const guiUnhideArrowGroup = document.getElementById('guiUnhideArrowGroup');
+
+      const hideEditorBtn = document.getElementById('hideEditorBtn');
+      const hideLiveBtn = document.getElementById('hideLiveBtn');
+      const hideSongListBtn = document.getElementById('hideSongListBtn');
+      const toggleAllGuisBtn = document.getElementById('toggleAllGuisBtn');
+
+      const openEditorBtn = document.getElementById('openEditorBtn');
+      const openLiveBtn = document.getElementById('openLiveBtn');
+      const openSongListBtn = document.getElementById('openSongListBtn');
+
+      const plusEditorBtn = document.getElementById('plusEditorBtn');
+      const plusLiveBtn = document.getElementById('plusLiveBtn');
+      const plusSongListBtn = document.getElementById('plusSongListBtn');
+      const drawerEditor = document.getElementById('drawerEditor');
+      const drawerLive = document.getElementById('drawerLive');
+      const drawerSongList = document.getElementById('drawerSongList');
+
+      const savedSongsSidebarList = document.getElementById('savedSongsSidebarList');
+      const sidebarSaveCurrentBtn = document.getElementById('sidebarSaveCurrentBtn');
+      const sidebarNewSongBtn = document.getElementById('sidebarNewSongBtn');
+
+      const editorSongsList = document.getElementById('editorSongsList');
+      const editorSongsCount = document.getElementById('editorSongsCount');
+
+      const songTitleInput = document.getElementById('songTitleInput');
+      const saveEditorEntryBtn = document.getElementById('saveEditorEntryBtn');
+      const newEditorEntryBtn = document.getElementById('newEditorEntryBtn');
+      const removeFromEditorBtn = document.getElementById('removeFromEditorBtn');
+      const activeEditorBadge = document.getElementById('activeEditorBadge');
+
+      const liveEditorSongSelect = document.getElementById('liveEditorSongSelect');
+      const livePrevSongBtn = document.getElementById('livePrevSongBtn');
+      const liveNextSongBtn = document.getElementById('liveNextSongBtn');
+      const livePlaylistBadge = document.getElementById('livePlaylistBadge');
+      const liveSectionNav = document.getElementById('liveSectionNav');
+
+      const verseOutputBox = document.getElementById('verseOutputBox');
+      const chordsVerseLabel = document.getElementById('chordsVerseLabel');
+      const chordsInput = document.getElementById('chordsInput');
+      const nextChordStepBtn = document.getElementById('nextChordStepBtn');
+      const addSlotBesideBtn = document.getElementById('addSlotBesideBtn');
+      const addSlotUnderBtn = document.getElementById('addSlotUnderBtn');
+      const chordsPreviewBox = document.getElementById('chordsPreviewBox');
+      const lyricsInputArea = document.getElementById('lyricsInputArea');
+      const liveStageBox = document.getElementById('liveStageBox');
+
+      const verseUpBtn = document.getElementById('verseUpBtn');
+      const verseDownBtn = document.getElementById('verseDownBtn');
+      const livePrevVerseBtn = document.getElementById('livePrevVerseBtn');
+      const liveNextVerseBtn = document.getElementById('liveNextVerseBtn');
+      const liveMoveUpBtn = document.getElementById('liveMoveUpBtn');
+      const liveMoveDownBtn = document.getElementById('liveMoveDownBtn');
+
+      function normalizeChordGrid(raw) {
+        if (Array.isArray(raw) && raw.length > 0 && Array.isArray(raw[0])) {
+          return raw.map((r) => (Array.isArray(r) && r.length > 0 ? r.map((c) => String(c)) : ['']));
+        }
+        if (typeof raw === 'string' && raw.trim()) {
+          return raw
+            .split('/')
+            .map((part) => part.trim().split(/\s+/).filter(Boolean))
+            .filter((r) => r.length > 0);
+        }
+        return [['']];
+      }
+
+      function normalizeSongObj(obj) {
+        const rawChords = obj && typeof obj.chords === 'object' && obj.chords !== null ? obj.chords : {};
+        const normChords = {};
+        Object.keys(rawChords).forEach((k) => {
+          normChords[k] = normalizeChordGrid(rawChords[k]);
+        });
+        return {
+          lyrics: obj && typeof obj.lyrics === 'string' ? obj.lyrics : '',
+          chords: normChords
+        };
+      }
+
+      function cloneSongObj(obj) {
+        return {
+          lyrics: obj && typeof obj.lyrics === 'string' ? obj.lyrics : '',
+          chords: obj && obj.chords ? JSON.parse(JSON.stringify(obj.chords)) : {}
+        };
+      }
+
+      function readStoredPayload() {
+        const keysToTry = [STORAGE_KEY, ...LEGACY_KEYS];
+        for (let i = 0; i < keysToTry.length; i += 1) {
+          try {
+            const raw = localStorage.getItem(keysToTry[i]);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === 'object') return parsed;
+            }
+          } catch (err) {}
+        }
+        return null;
+      }
+
+      function loadInitialState() {
+        const parsed = readStoredPayload();
+        const defaultHidden = { editor: false, live: false, songlist: false };
+
+        if (parsed) {
+          const rawList = parsed.savedSongList || parsed.savedPlaylist || parsed.playlists;
+          const savedSongList = {};
+          if (rawList && typeof rawList === 'object') {
+            Object.keys(rawList).forEach((k) => {
+              savedSongList[k] = normalizeSongObj(rawList[k]);
+            });
+          }
+
+          let editorSongs = [];
+          if (Array.isArray(parsed.editorSongs)) {
+            editorSongs = parsed.editorSongs.map((item) => ({
+              id: String(item.id || ('song_' + Math.random().toString(36).slice(2, 8))),
+              title: String(item.title || 'Untitled Song'),
+              lyrics: typeof item.lyrics === 'string' ? item.lyrics : '',
+              chords: normalizeSongObj(item).chords
+            }));
+          } else if (Array.isArray(parsed.lyricsEntries)) {
+            editorSongs = parsed.lyricsEntries.map((item) => ({
+              id: String(item.id || ('song_' + Math.random().toString(36).slice(2, 8))),
+              title: String(item.title || 'Untitled Song'),
+              lyrics: typeof item.lyrics === 'string' ? item.lyrics : '',
+              chords: normalizeSongObj(item).chords
+            }));
+          } else if (parsed.inLyrics === true && typeof parsed.lyricsText === 'string') {
+            const fallbackTitle = parsed.selectedPlaylistName || Object.keys(savedSongList)[0] || 'Untitled Song';
+            editorSongs = [
+              {
+                id: 'song_migrated',
+                title: fallbackTitle,
+                lyrics: parsed.lyricsText,
+                chords: normalizeSongObj({ chords: parsed.chordsMap }).chords
+              }
+            ];
+          }
+
+          const rawActiveId = parsed.activeEditorSongId || parsed.activeLyricsId;
+          const activeId =
+            rawActiveId && editorSongs.some((s) => s.id === rawActiveId)
+              ? rawActiveId
+              : editorSongs[0]
+              ? editorSongs[0].id
+              : null;
+
+          const highlightedName =
+            parsed.highlightedSongName && savedSongList[parsed.highlightedSongName]
+              ? parsed.highlightedSongName
+              : parsed.highlightedPlaylistName && savedSongList[parsed.highlightedPlaylistName]
+              ? parsed.highlightedPlaylistName
+              : Object.keys(savedSongList)[0] || null;
+
+          const hiddenState =
+            parsed.hiddenGuis && typeof parsed.hiddenGuis === 'object'
+              ? {
+                  editor: Boolean(parsed.hiddenGuis.editor),
+                  live: Boolean(parsed.hiddenGuis.live),
+                  songlist: Boolean(parsed.hiddenGuis.songlist)
+                }
+              : defaultHidden;
+
+          return {
+            savedSongList,
+            highlightedSongName: highlightedName,
+            editorSongs,
+            activeEditorSongId: activeId,
+            hiddenGuis: hiddenState
+          };
+        }
+
+        const initialList = Object.fromEntries(
+          Object.entries(DEFAULT_SONGLIST).map(([k, v]) => [k, normalizeSongObj(v)])
+        );
+        const firstTitle = Object.keys(initialList)[0];
+        const firstEntry = {
+          id: 'song_1',
+          title: firstTitle,
+          lyrics: initialList[firstTitle].lyrics,
+          chords: cloneSongObj(initialList[firstTitle]).chords
+        };
+
+        return {
+          savedSongList: initialList,
+          highlightedSongName: firstTitle,
+          editorSongs: [firstEntry],
+          activeEditorSongId: firstEntry.id,
+          hiddenGuis: defaultHidden
+        };
+      }
+
+      const boot = loadInitialState();
+      let savedSongList = boot.savedSongList;
+      let highlightedSongName = boot.highlightedSongName;
+      let editorSongs = boot.editorSongs;
+      let activeEditorSongId = boot.activeEditorSongId;
+      let hiddenGuis = boot.hiddenGuis;
+
+      let activeVerseIndex = 0;
+      let activeRowIdx = 0;
+      let activeColIdx = 0;
+
+      function renderUnhideArrows() {
+        const items = [
+          { key: 'editor', title: 'Unslide Song Editor back' },
+          { key: 'live', title: 'Unslide Live Mode back' },
+          { key: 'songlist', title: 'Unslide Song list back' }
+        ].filter((item) => hiddenGuis[item.key]);
+
+        guiUnhideArrowGroup.innerHTML = '';
+
+        if (items.length === 0) {
+          guiUnhideArrowGroup.style.display = 'none';
+          return;
+        }
+
+        guiUnhideArrowGroup.style.display = 'flex';
+
+        if (items.length === 3) {
+          const allArrow = document.createElement('button');
+          allArrow.type = 'button';
+          allArrow.className = 'unslide-arrow-btn is-primary-arrow';
+          allArrow.innerHTML = '&#8592;';
+          allArrow.title = 'Unslide all 3 GUIs back';
+          allArrow.setAttribute('aria-label', 'Unslide all 3 GUIs back');
+          allArrow.addEventListener('click', () => {
+            hiddenGuis = { editor: false, live: false, songlist: false };
+            applyGuiVisibility();
+            persistAll();
+          });
+          guiUnhideArrowGroup.appendChild(allArrow);
+          return;
+        }
+
+        items.forEach((item) => {
+          const arrowBtn = document.createElement('button');
+          arrowBtn.type = 'button';
+          arrowBtn.className = 'unslide-arrow-btn';
+          arrowBtn.innerHTML = '&#8592;';
+          arrowBtn.title = item.title;
+          arrowBtn.setAttribute('aria-label', item.title);
+          arrowBtn.addEventListener('click', () => setGuiHidden(item.key, false));
+          guiUnhideArrowGroup.appendChild(arrowBtn);
+        });
+      }
+
+      function applyGuiVisibility() {
+        sidebarEditor.classList.toggle('is-slid-out', Boolean(hiddenGuis.editor));
+        sidebarLive.classList.toggle('is-slid-out', Boolean(hiddenGuis.live));
+        sidebarSongList.classList.toggle('is-slid-out', Boolean(hiddenGuis.songlist));
+
+        const allHidden = hiddenGuis.editor && hiddenGuis.live && hiddenGuis.songlist;
+        const anyHidden = hiddenGuis.editor || hiddenGuis.live || hiddenGuis.songlist;
+
+        guiDockStack.classList.toggle('all-slid-out', allHidden);
+
+        if (allHidden) {
+          toggleAllGuisBtn.textContent = 'Unslide All 3';
+          toggleAllGuisBtn.classList.add('is-unhide-ready');
+        } else if (anyHidden) {
+          toggleAllGuisBtn.textContent = 'Unslide Hidden GUIs';
+          toggleAllGuisBtn.classList.add('is-unhide-ready');
+        } else {
+          toggleAllGuisBtn.textContent = 'Hide All 3';
+          toggleAllGuisBtn.classList.remove('is-unhide-ready');
+        }
+
+        renderUnhideArrows();
+      }
+
+      function setGuiHidden(key, hideValue) {
+        if (!Object.prototype.hasOwnProperty.call(hiddenGuis, key)) return;
+        hiddenGuis[key] = Boolean(hideValue);
+        applyGuiVisibility();
+        persistAll();
+      }
+
+      function toggleAllThreeGuis() {
+        const anyHidden = hiddenGuis.editor || hiddenGuis.live || hiddenGuis.songlist;
+        const nextHiddenState = !anyHidden;
+        hiddenGuis = {
+          editor: nextHiddenState,
+          live: nextHiddenState,
+          songlist: nextHiddenState
+        };
+        applyGuiVisibility();
+        persistAll();
+      }
+
+      function getActiveEditorSong() {
+        if (!activeEditorSongId) return null;
+        return editorSongs.find((item) => item.id === activeEditorSongId) || null;
+      }
+
+      function syncEditorToActiveSong() {
+        const entry = getActiveEditorSong();
+        if (!entry) {
+          songTitleInput.value = '';
+          lyricsInputArea.value = '';
+        } else {
+          songTitleInput.value = entry.title;
+          lyricsInputArea.value = entry.lyrics;
+        }
+        activeVerseIndex = 0;
+        activeRowIdx = 0;
+        activeColIdx = 0;
+      }
+
+      function selectEditorSongForEditing(id) {
+        if (!id) return;
+        const exists = editorSongs.some((item) => item.id === id);
+        if (!exists) return;
+        activeEditorSongId = id;
+        syncEditorToActiveSong();
+        renderEditorSongsList();
+        refreshLiveEditorDropdown();
+        updateBadges();
+        persistAll();
+        renderAll();
+        lyricsInputArea.focus();
+      }
+
+      function getCurrentChordsMap() {
+        const entry = getActiveEditorSong();
+        return entry ? entry.chords : {};
+      }
+
+      function setCurrentChordsMap(newMap) {
+        const entry = getActiveEditorSong();
+        if (entry) {
+          entry.chords = newMap;
+        }
+      }
+
+      function persistAll() {
+        const entry = getActiveEditorSong();
+        if (entry) {
+          entry.title = songTitleInput.value.trim() || entry.title || 'Untitled Song';
+          entry.lyrics = lyricsInputArea.value;
+        }
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              savedSongList,
+              highlightedSongName,
+              editorSongs,
+              activeEditorSongId,
+              hiddenGuis
+            })
+          );
+        } catch (err) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function getGridForVerse(verseIdx) {
+        const map = getCurrentChordsMap();
+        if (!map[verseIdx]) {
+          map[verseIdx] = [['']];
+        }
+        return map[verseIdx];
+      }
+
+      function getRowLines(grid) {
+        return grid
+          .map((row) => row.map((c) => c.trim()).filter(Boolean).join(' '))
+          .filter(Boolean);
+      }
+
+      function clampActiveSlot(verseIdx) {
+        const grid = getGridForVerse(verseIdx);
+        if (activeRowIdx < 0) activeRowIdx = 0;
+        if (activeRowIdx >= grid.length) activeRowIdx = grid.length - 1;
+        if (activeColIdx < 0) activeColIdx = 0;
+        if (activeColIdx >= grid[activeRowIdx].length) activeColIdx = grid[activeRowIdx].length - 1;
+      }
+
+      function renderChordRowsIntoContainer(container, grid, isLive) {
+        container.innerHTML = '';
+        const rowLines = getRowLines(grid);
+        if (rowLines.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = isLive ? 'live-chord-row is-empty' : 'verse-chord-row-line is-empty';
+          empty.textContent = '♪ Chords: —';
+          container.appendChild(empty);
+          return;
+        }
+
+        rowLines.forEach((lineStr, rIdx) => {
+          const lineEl = document.createElement('div');
+          lineEl.className = isLive ? 'live-chord-row' : 'verse-chord-row-line';
+          lineEl.textContent = (rIdx === 0 ? '♪ Chords: ' : '          ') + lineStr;
+          container.appendChild(lineEl);
+        });
+      }
+
+      function syncAllChordDisplays(verseIdx) {
+        if (!getActiveEditorSong()) return;
+        clampActiveSlot(verseIdx);
+        const grid = getGridForVerse(verseIdx);
+
+        const cards = verseOutputBox.querySelectorAll('.verse-card');
+        if (cards[verseIdx]) {
+          const stackEl = cards[verseIdx].querySelector('.verse-chord-rows-stack');
+          if (stackEl) {
+            renderChordRowsIntoContainer(stackEl, grid, false);
+          }
+        }
+
+        const liveBlocks = liveStageBox.querySelectorAll('.live-verse-block');
+        if (liveBlocks[verseIdx]) {
+          const liveStackEl = liveBlocks[verseIdx].querySelector('.live-chord-rows-stack');
+          if (liveStackEl) {
+            renderChordRowsIntoContainer(liveStackEl, grid, true);
+          }
+        }
+
+        if (verseIdx === activeVerseIndex) {
+          renderChordEditor();
+        }
+        persistAll();
+      }
+
+      function renderChordEditor() {
+        chordsPreviewBox.innerHTML = '';
+        if (!getActiveEditorSong()) {
+          chordsInput.value = '';
+          return;
+        }
+
+        const grid = getGridForVerse(activeVerseIndex);
+        clampActiveSlot(activeVerseIndex);
+
+        const currentVal = grid[activeRowIdx][activeColIdx] || '';
+        if (document.activeElement !== chordsInput) {
+          chordsInput.value = currentVal;
+        }
+
+        grid.forEach((row, rIdx) => {
+          const rowWrap = document.createElement('div');
+          rowWrap.className = 'chord-row-group';
+
+          const rowLabel = document.createElement('span');
+          rowLabel.className = 'chord-row-badge';
+          rowLabel.textContent = 'Row ' + (rIdx + 1);
+          rowWrap.appendChild(rowLabel);
+
+          row.forEach((tok, cIdx) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            const isSelected = rIdx === activeRowIdx && cIdx === activeColIdx;
+            chip.className = 'chord-chip' + (isSelected ? ' is-active-slot' : '');
+            chip.textContent = tok || '—';
+            chip.title = 'Row ' + (rIdx + 1) + ', Slot ' + (cIdx + 1) + ' — Click to edit';
+            chip.addEventListener('click', () => {
+              activeRowIdx = rIdx;
+              activeColIdx = cIdx;
+              renderChordEditor();
+              chordsInput.focus();
+              chordsInput.select();
+            });
+            rowWrap.appendChild(chip);
+          });
+
+          const besideBtn = document.createElement('button');
+          besideBtn.type = 'button';
+          besideBtn.className = 'chord-chip slot-action-chip';
+          besideBtn.textContent = '+ Beside';
+          besideBtn.addEventListener('click', () => addSlotBeside(rIdx));
+          rowWrap.appendChild(besideBtn);
+
+          chordsPreviewBox.appendChild(rowWrap);
+        });
+
+        const underBtn = document.createElement('button');
+        underBtn.type = 'button';
+        underBtn.className = 'chord-chip slot-action-chip under-action-chip';
+        underBtn.textContent = '+ Add New Row Under';
+        underBtn.addEventListener('click', () => addSlotUnder());
+        chordsPreviewBox.appendChild(underBtn);
+      }
+
+      function addSlotBeside(targetRowIdx = activeRowIdx) {
+        if (!getActiveEditorSong()) return;
+        const grid = getGridForVerse(activeVerseIndex);
+        const rIdx = Math.min(Math.max(0, targetRowIdx), grid.length - 1);
+        grid[rIdx].push('');
+        activeRowIdx = rIdx;
+        activeColIdx = grid[rIdx].length - 1;
+        syncAllChordDisplays(activeVerseIndex);
+        chordsInput.value = '';
+        chordsInput.focus();
+      }
+
+      function addSlotUnder() {
+        if (!getActiveEditorSong()) return;
+        const grid = getGridForVerse(activeVerseIndex);
+        grid.push(['']);
+        activeRowIdx = grid.length - 1;
+        activeColIdx = 0;
+        syncAllChordDisplays(activeVerseIndex);
+        chordsInput.value = '';
+        chordsInput.focus();
+      }
+
+      function commitCurrentChordAndProceed() {
+        if (!getActiveEditorSong()) return;
+        const grid = getGridForVerse(activeVerseIndex);
+        clampActiveSlot(activeVerseIndex);
+        const typed = chordsInput.value.trim();
+
+        if (typed) {
+          grid[activeRowIdx][activeColIdx] = typed;
+        }
+
+        if (activeColIdx + 1 < grid[activeRowIdx].length) {
+          activeColIdx += 1;
+        } else if (activeRowIdx + 1 < grid.length) {
+          activeRowIdx += 1;
+          activeColIdx = 0;
+        } else {
+          grid[activeRowIdx].push('');
+          activeColIdx = grid[activeRowIdx].length - 1;
+        }
+
+        syncAllChordDisplays(activeVerseIndex);
+        chordsInput.value = grid[activeRowIdx][activeColIdx] || '';
+        chordsInput.focus();
+        chordsInput.select();
+      }
+
+      function getSectionKind(title) {
+        const lower = String(title || '').toLowerCase();
+        if (lower.includes('chorus') || lower.includes('refrain')) return 'chorus';
+        if (lower.includes('bridge')) return 'bridge';
+        if (lower.includes('pre-chorus') || lower.includes('pre chorus')) return 'prechorus';
+        if (lower.includes('intro') || lower.includes('outro')) return 'section';
+        return 'verse';
+      }
+
+      function parseVerses(rawText) {
+        if (!getActiveEditorSong() || !rawText || !rawText.trim()) {
+          return [
+            {
+              title: 'No Song in Song Editor',
+              kind: 'section',
+              lines: ['(Use Song list to click "Add to Editor", or type lyrics below)']
+            }
+          ];
+        }
+
+        const lines = rawText.split('\n');
+        const groups = [];
+        let current = null;
+
+        lines.forEach((line) => {
+          const trimmed = line.trim();
+          const isSectionHeader = /^\[(verse|chorus|bridge|pre-chorus|pre chorus|intro|outro|refrain).*\]$/i.test(trimmed);
+
+          if (trimmed === '') {
+            if (current && current.lines.length > 0) {
+              groups.push(current);
+              current = null;
+            }
+            return;
+          }
+
+          if (isSectionHeader) {
+            if (current && current.lines.length > 0) {
+              groups.push(current);
+            }
+            const cleanTitle = trimmed.slice(1, -1);
+            current = {
+              title: cleanTitle,
+              kind: getSectionKind(cleanTitle),
+              lines: []
+            };
+          } else {
+            if (!current) {
+              const fallbackTitle = 'Verse ' + (groups.length + 1);
+              current = {
+                title: fallbackTitle,
+                kind: 'verse',
+                lines: []
+              };
+            }
+            current.lines.push(line);
+          }
+        });
+
+        if (current && current.lines.length > 0) {
+          groups.push(current);
+        }
+
+        if (groups.length === 0) {
+          return [{ title: 'Verse 1', kind: 'verse', lines: ['(Empty verse — type lyrics below)'] }];
+        }
+
+        return groups;
+      }
+
+      function serializeVerses(groups) {
+        return groups
+          .map((g) => {
+            const header = g.title ? '[' + g.title + ']' : '';
+            return [header, ...g.lines].filter(Boolean).join('\n');
+          })
+          .join('\n\n');
+      }
+
+      function goToSection(idx) {
+        const groups = parseVerses(lyricsInputArea.value);
+        if (idx < 0 || idx >= groups.length) return;
+        activeVerseIndex = idx;
+        activeRowIdx = 0;
+        activeColIdx = 0;
+        renderAll();
+      }
+
+      function renderLiveSectionNav(groups) {
+        liveSectionNav.innerHTML = '';
+
+        if (!getActiveEditorSong()) {
+          const note = document.createElement('span');
+          note.className = 'live-section-empty-note';
+          note.textContent = 'No song in Song Editor yet — use Song list to add a song to Song Editor.';
+          liveSectionNav.appendChild(note);
+          return;
+        }
+
+        groups.forEach((group, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isCurrent = idx === activeVerseIndex;
+          btn.className =
+            'live-section-btn kind-' +
+            (group.kind || 'verse') +
+            (isCurrent ? ' is-current-section' : '');
+          btn.textContent = group.title || ('Verse ' + (idx + 1));
+          btn.title = 'Go to ' + (group.title || ('Verse ' + (idx + 1)));
+          btn.addEventListener('click', () => goToSection(idx));
+          liveSectionNav.appendChild(btn);
+        });
+      }
+
+      function moveVerse(fromIdx, toIdx) {
+        if (!getActiveEditorSong()) return;
+        const groups = parseVerses(lyricsInputArea.value);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx >= groups.length || toIdx >= groups.length) return;
+
+        const currentMap = getCurrentChordsMap();
+        const reorderedChords = {};
+        const movedGroups = [...groups];
+        const [moved] = movedGroups.splice(fromIdx, 1);
+        movedGroups.splice(toIdx, 0, moved);
+
+        const orderIndices = groups.map((_, i) => i);
+        const [movedIdx] = orderIndices.splice(fromIdx, 1);
+        orderIndices.splice(toIdx, 0, movedIdx);
+
+        orderIndices.forEach((oldIdx, newIdx) => {
+          if (currentMap[oldIdx] !== undefined) {
+            reorderedChords[newIdx] = currentMap[oldIdx];
+          }
+        });
+
+        setCurrentChordsMap(reorderedChords);
+        activeVerseIndex = toIdx;
+        activeRowIdx = 0;
+        activeColIdx = 0;
+        lyricsInputArea.value = serializeVerses(movedGroups);
+        persistAll();
+        renderAll();
+      }
+
+      function renderEditorSongsList() {
+        editorSongsList.innerHTML = '';
+        editorSongsCount.textContent =
+          editorSongs.length === 1 ? '1 song' : editorSongs.length + ' songs';
+
+        if (editorSongs.length === 0) {
+          const emptyNote = document.createElement('span');
+          emptyNote.className = 'editor-songs-empty';
+          emptyNote.textContent = 'No songs in Song Editor right now. Click "Add to Editor" in Song list or "+ New Editor Song".';
+          editorSongsList.appendChild(emptyNote);
+          return;
+        }
+
+        editorSongs.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isEditing = item.id === activeEditorSongId;
+          btn.className = 'editor-song-chip' + (isEditing ? ' is-editing-song' : '');
+          const label = (idx + 1) + '. ' + (item.title || 'Untitled Song');
+          btn.textContent = label;
+          btn.title = 'Click to edit "' + (item.title || 'Untitled Song') + '"';
+          btn.addEventListener('click', () => selectEditorSongForEditing(item.id));
+          editorSongsList.appendChild(btn);
+        });
+      }
+
+      /* ONLY Song list GUI calls this to give a saved song to Song Editor */
+      function giveSongListSongToEditor(songName) {
+        if (!songName || !savedSongList[songName]) return;
+        const source = normalizeSongObj(savedSongList[songName]);
+        const newEntry = {
+          id: 'song_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: songName,
+          lyrics: source.lyrics,
+          chords: cloneSongObj(source).chords
+        };
+        editorSongs.push(newEntry);
+        activeEditorSongId = newEntry.id;
+        highlightedSongName = songName;
+        syncEditorToActiveSong();
+        renderEditorSongsList();
+        refreshLiveEditorDropdown();
+        renderSavedSongsSidebar();
+        updateBadges();
+        persistAll();
+        renderAll();
+      }
+
+      function deleteSavedSongFromList(songName) {
+        if (!songName || !Object.prototype.hasOwnProperty.call(savedSongList, songName)) return;
+        delete savedSongList[songName];
+
+        if (highlightedSongName === songName) {
+          const remainingNames = Object.keys(savedSongList);
+          highlightedSongName = remainingNames.length > 0 ? remainingNames[0] : null;
+        }
+
+        renderSavedSongsSidebar();
+        persistAll();
+      }
+
+      function removeCurrentSongFromEditor() {
+        if (!activeEditorSongId) return;
+        const idx = editorSongs.findIndex((item) => item.id === activeEditorSongId);
+        if (idx !== -1) {
+          editorSongs.splice(idx, 1);
+        }
+        const nextEntry = editorSongs[idx] || editorSongs[idx - 1] || null;
+        activeEditorSongId = nextEntry ? nextEntry.id : null;
+        syncEditorToActiveSong();
+        renderEditorSongsList();
+        refreshLiveEditorDropdown();
+        renderSavedSongsSidebar();
+        updateBadges();
+        persistAll();
+        renderAll();
+      }
+
+      function addBlankEditorSong() {
+        const title = songTitleInput.value.trim() || ('Editor Song ' + (editorSongs.length + 1));
+        const newEntry = {
+          id: 'song_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title,
+          lyrics: '[Verse 1]\n',
+          chords: { 0: [['']] }
+        };
+        editorSongs.push(newEntry);
+        activeEditorSongId = newEntry.id;
+        syncEditorToActiveSong();
+        renderEditorSongsList();
+        refreshLiveEditorDropdown();
+        updateBadges();
+        persistAll();
+        renderAll();
+        lyricsInputArea.focus();
+      }
+
+      function saveCurrentEditorSong() {
+        const title = songTitleInput.value.trim() || ('Editor Song ' + (editorSongs.length + 1));
+        let entry = getActiveEditorSong();
+        if (!entry) {
+          entry = {
+            id: 'song_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title,
+            lyrics: lyricsInputArea.value,
+            chords: { 0: [['']] }
+          };
+          editorSongs.push(entry);
+          activeEditorSongId = entry.id;
+        } else {
+          entry.title = title;
+          entry.lyrics = lyricsInputArea.value;
+        }
+        renderEditorSongsList();
+        refreshLiveEditorDropdown();
+        updateBadges();
+        persistAll();
+        renderAll();
+      }
+
+      function renderSavedSongsSidebar() {
+        savedSongsSidebarList.innerHTML = '';
+        const names = Object.keys(savedSongList);
+
+        if (names.length === 0) {
+          const emptyEl = document.createElement('div');
+          emptyEl.className = 'saved-songs-empty';
+          emptyEl.textContent = 'No saved songs in Song list. Click "+ Song" or "Save Current".';
+          savedSongsSidebarList.appendChild(emptyEl);
+          return;
+        }
+
+        names.forEach((name) => {
+          const item = document.createElement('div');
+          item.className = 'saved-song-item' + (name === highlightedSongName ? ' is-selected-song' : '');
+
+          const titleBtn = document.createElement('button');
+          titleBtn.type = 'button';
+          titleBtn.className = 'saved-song-title-btn';
+          titleBtn.textContent = name;
+          titleBtn.title = name;
+          titleBtn.addEventListener('click', () => {
+            highlightedSongName = name;
+            renderSavedSongsSidebar();
+            persistAll();
+          });
+
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'saved-song-add-btn';
+          addBtn.textContent = 'Add to Editor';
+          addBtn.title = 'Send "' + name + '" to Song Editor';
+          addBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            giveSongListSongToEditor(name);
+            showGui('editor');
+            lyricsInputArea.focus();
+          });
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'saved-song-delete-btn';
+          deleteBtn.textContent = '×';
+          deleteBtn.title = 'Delete "' + name + '" from Song list';
+          deleteBtn.setAttribute('aria-label', 'Delete ' + name);
+          deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteSavedSongFromList(name);
+          });
+
+          item.appendChild(titleBtn);
+          item.appendChild(addBtn);
+          item.appendChild(deleteBtn);
+          savedSongsSidebarList.appendChild(item);
+        });
+      }
+
+      function refreshLiveEditorDropdown() {
+        liveEditorSongSelect.innerHTML = '';
+        if (editorSongs.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '(No songs in Song Editor yet)';
+          liveEditorSongSelect.appendChild(opt);
+          liveEditorSongSelect.disabled = true;
+          return;
+        }
+
+        liveEditorSongSelect.disabled = false;
+        editorSongs.forEach((item, i) => {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = (i + 1) + '. ' + (item.title || 'Untitled Song');
+          if (item.id === activeEditorSongId) opt.selected = true;
+          liveEditorSongSelect.appendChild(opt);
+        });
+      }
+
+      function updateBadges() {
+        const entry = getActiveEditorSong();
+        if (!entry) {
+          activeEditorBadge.textContent = 'SONG EDITOR: EMPTY';
+          livePlaylistBadge.innerHTML = '<span class="live-dot"></span>LIVE MODE — NO EDITOR SONG';
+          return;
+        }
+        const label = (entry.title || 'UNTITLED SONG').toUpperCase();
+        activeEditorBadge.textContent = 'EDITING IN SONG EDITOR: ' + label;
+        livePlaylistBadge.innerHTML = '<span class="live-dot"></span>LIVE MODE — ' + escapeHtml(label);
+      }
+
+      function stepEditorSongInLive(delta) {
+        if (editorSongs.length <= 1) return;
+        const currIdx = editorSongs.findIndex((item) => item.id === activeEditorSongId);
+        const safeIdx = currIdx === -1 ? 0 : currIdx;
+        const nextIdx = (safeIdx + delta + editorSongs.length) % editorSongs.length;
+        activeEditorSongId = editorSongs[nextIdx].id;
+        syncEditorToActiveSong();
+        renderEditorSongsList();
+        refreshLiveEditorDropdown();
+        updateBadges();
+        persistAll();
+        renderAll();
+      }
+
+      function saveCurrentToSongList() {
+        const entry = getActiveEditorSong();
+        const name =
+          (entry && entry.title && entry.title.trim()) ||
+          songTitleInput.value.trim() ||
+          highlightedSongName ||
+          'Saved Song';
+
+        savedSongList[name] = {
+          lyrics: entry ? lyricsInputArea.value : '',
+          chords: entry ? cloneSongObj(entry).chords : {}
+        };
+        highlightedSongName = name;
+        renderSavedSongsSidebar();
+        persistAll();
+      }
+
+      function createNewSongInSongList() {
+        let idx = 1;
+        let candidate = 'New Song ' + idx;
+        while (savedSongList[candidate]) {
+          idx += 1;
+          candidate = 'New Song ' + idx;
+        }
+        savedSongList[candidate] = {
+          lyrics: '[Verse 1]\n',
+          chords: { 0: [['']] }
+        };
+        highlightedSongName = candidate;
+        renderSavedSongsSidebar();
+        persistAll();
+      }
+
+      function renderChordsSection(groups) {
+        const activeGroup = groups[activeVerseIndex] || { title: 'Verse 1', lines: [] };
+        const verseTitle = activeGroup.title || ('Verse ' + (activeVerseIndex + 1));
+        chordsVerseLabel.textContent = 'Chords — ' + verseTitle;
+        renderChordEditor();
+      }
+
+      function renderPerVerseOutput(groups) {
+        verseOutputBox.innerHTML = '';
+        const hasEntry = Boolean(getActiveEditorSong());
+
+        groups.forEach((group, idx) => {
+          const card = document.createElement('div');
+          card.className = 'verse-card' + (idx === activeVerseIndex ? ' is-selected-verse' : '');
+          card.addEventListener('click', () => {
+            if (activeVerseIndex !== idx) {
+              activeVerseIndex = idx;
+              activeRowIdx = 0;
+              activeColIdx = 0;
+              renderAll();
+            }
+          });
+
+          const topRow = document.createElement('div');
+          topRow.className = 'verse-card-top';
+
+          const titleEl = document.createElement('span');
+          titleEl.className = 'verse-card-title';
+          titleEl.textContent = (idx + 1) + '. ' + (group.title || ('Verse ' + (idx + 1)));
+
+          const btns = document.createElement('span');
+          btns.className = 'verse-card-btns';
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'tiny-btn';
+          upBtn.textContent = '↑';
+          upBtn.disabled = idx === 0 || !hasEntry;
+          upBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            moveVerse(idx, idx - 1);
+          });
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.className = 'tiny-btn';
+          downBtn.textContent = '↓';
+          downBtn.disabled = idx === groups.length - 1 || !hasEntry;
+          downBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            moveVerse(idx, idx + 1);
+          });
+
+          btns.appendChild(upBtn);
+          btns.appendChild(downBtn);
+          topRow.appendChild(titleEl);
+          topRow.appendChild(btns);
+
+          const verseWordGroup = document.createElement('div');
+          verseWordGroup.className = 'verse-word-group';
+          group.lines.forEach((lineStr) => {
+            const p = document.createElement('p');
+            p.className = 'verse-line-word';
+            p.textContent = lineStr;
+            verseWordGroup.appendChild(p);
+          });
+
+          const stackEl = document.createElement('div');
+          stackEl.className = 'verse-chord-rows-stack';
+          renderChordRowsIntoContainer(stackEl, hasEntry ? getGridForVerse(idx) : [], false);
+
+          card.appendChild(topRow);
+          card.appendChild(verseWordGroup);
+          card.appendChild(stackEl);
+          verseOutputBox.appendChild(card);
+        });
+      }
+
+      function renderLiveStage(groups) {
+        liveStageBox.innerHTML = '';
+        const hasEntry = Boolean(getActiveEditorSong());
+
+        groups.forEach((group, idx) => {
+          const block = document.createElement('div');
+          block.className = 'live-verse-block' + (idx === activeVerseIndex ? ' is-live-active' : '');
+          block.addEventListener('click', () => {
+            activeVerseIndex = idx;
+            activeRowIdx = 0;
+            activeColIdx = 0;
+            renderAll();
+          });
+
+          const heading = document.createElement('div');
+          heading.className = 'live-verse-heading';
+          heading.textContent = group.title || ('Verse ' + (idx + 1));
+
+          const wordsWrap = document.createElement('div');
+          wordsWrap.className = 'live-verse-words';
+          group.lines.forEach((lineStr) => {
+            const p = document.createElement('p');
+            p.className = 'live-word-line';
+            p.textContent = lineStr;
+            wordsWrap.appendChild(p);
+          });
+
+          const liveStackEl = document.createElement('div');
+          liveStackEl.className = 'live-chord-rows-stack';
+          renderChordRowsIntoContainer(liveStackEl, hasEntry ? getGridForVerse(idx) : [], true);
+
+          block.appendChild(heading);
+          block.appendChild(wordsWrap);
+          block.appendChild(liveStackEl);
+          liveStageBox.appendChild(block);
+        });
+
+        const currentEl = liveStageBox.children[activeVerseIndex];
+        if (currentEl) {
+          currentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function renderAll() {
+        const groups = parseVerses(lyricsInputArea.value);
+        if (activeVerseIndex >= groups.length) {
+          activeVerseIndex = Math.max(0, groups.length - 1);
+        }
+        renderPerVerseOutput(groups);
+        renderChordsSection(groups);
+        renderLiveSectionNav(groups);
+        renderLiveStage(groups);
+      }
+
+      function showGui(mode) {
+        guiModal.style.display = 'flex';
+        const isLive = mode === 'live';
+        guiModal.classList.toggle('is-live-expanded', isLive);
+        editorView.style.display = isLive ? 'none' : 'block';
+        liveView.style.display = isLive ? 'block' : 'none';
+        tabEditorBtn.classList.toggle('is-active', !isLive);
+        tabLiveBtn.classList.toggle('is-active', isLive);
+        renderEditorSongsList();
+        refreshLiveEditorDropdown();
+        renderSavedSongsSidebar();
+        updateBadges();
+        renderAll();
+      }
+
+      hideEditorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setGuiHidden('editor', true);
+      });
+
+      hideLiveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setGuiHidden('live', true);
+      });
+
+      hideSongListBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setGuiHidden('songlist', true);
+      });
+
+      toggleAllGuisBtn.addEventListener('click', toggleAllThreeGuis);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey && (e.key === 'h' || e.key === 'H')) {
+          e.preventDefault();
+          toggleAllThreeGuis();
+        }
+      });
+
+      openEditorBtn.addEventListener('click', () => showGui('editor'));
+      openLiveBtn.addEventListener('click', () => showGui('live'));
+      openSongListBtn.addEventListener('click', () => {
+        const open = drawerSongList.style.display !== 'none';
+        drawerSongList.style.display = open ? 'none' : 'block';
+        plusSongListBtn.textContent = open ? '+' : '−';
+      });
+
+      tabEditorBtn.addEventListener('click', () => showGui('editor'));
+      tabLiveBtn.addEventListener('click', () => showGui('live'));
+      closeGuiBtn.addEventListener('click', () => {
+        guiModal.style.display = 'none';
+      });
+
+      plusEditorBtn.addEventListener('click', () => {
+        const open = drawerEditor.style.display !== 'none';
+        drawerEditor.style.display = open ? 'none' : 'block';
+        plusEditorBtn.textContent = open ? '+' : '−';
+      });
+
+      plusLiveBtn.addEventListener('click', () => {
+        const open = drawerLive.style.display !== 'none';
+        drawerLive.style.display = open ? 'none' : 'block';
+        plusLiveBtn.textContent = open ? '+' : '−';
+      });
+
+      plusSongListBtn.addEventListener('click', () => {
+        const open = drawerSongList.style.display !== 'none';
+        drawerSongList.style.display = open ? 'none' : 'block';
+        plusSongListBtn.textContent = open ? '+' : '−';
+      });
+
+      sidebarSaveCurrentBtn.addEventListener('click', saveCurrentToSongList);
+      sidebarNewSongBtn.addEventListener('click', createNewSongInSongList);
+
+      saveEditorEntryBtn.addEventListener('click', saveCurrentEditorSong);
+      newEditorEntryBtn.addEventListener('click', addBlankEditorSong);
+      removeFromEditorBtn.addEventListener('click', removeCurrentSongFromEditor);
+
+      songTitleInput.addEventListener('input', () => {
+        const entry = getActiveEditorSong();
+        if (entry) {
+          entry.title = songTitleInput.value;
+          renderEditorSongsList();
+          refreshLiveEditorDropdown();
+          updateBadges();
+          persistAll();
+        }
+      });
+
+      lyricsInputArea.addEventListener('input', () => {
+        let entry = getActiveEditorSong();
+        if (!entry) {
+          entry = {
+            id: 'song_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title: songTitleInput.value.trim() || 'Untitled Song',
+            lyrics: lyricsInputArea.value,
+            chords: { 0: [['']] }
+          };
+          editorSongs.push(entry);
+          activeEditorSongId = entry.id;
+          renderEditorSongsList();
+          refreshLiveEditorDropdown();
+          updateBadges();
+        } else {
+          entry.lyrics = lyricsInputArea.value;
+        }
+        persistAll();
+        renderAll();
+      });
+
+      liveEditorSongSelect.addEventListener('change', () => {
+        if (!liveEditorSongSelect.value) return;
+        activeEditorSongId = liveEditorSongSelect.value;
+        syncEditorToActiveSong();
+        renderEditorSongsList();
+        updateBadges();
+        persistAll();
+        renderAll();
+      });
+
+      livePrevSongBtn.addEventListener('click', () => stepEditorSongInLive(-1));
+      liveNextSongBtn.addEventListener('click', () => stepEditorSongInLive(1));
+
+      chordsInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitCurrentChordAndProceed();
+        }
+      });
+
+      chordsInput.addEventListener('input', () => {
+        if (!getActiveEditorSong()) return;
+        const grid = getGridForVerse(activeVerseIndex);
+        clampActiveSlot(activeVerseIndex);
+        grid[activeRowIdx][activeColIdx] = chordsInput.value;
+        syncAllChordDisplays(activeVerseIndex);
+      });
+
+      nextChordStepBtn.addEventListener('click', commitCurrentChordAndProceed);
+      addSlotBesideBtn.addEventListener('click', () => addSlotBeside(activeRowIdx));
+      addSlotUnderBtn.addEventListener('click', addSlotUnder);
+
+      verseUpBtn.addEventListener('click', () => moveVerse(activeVerseIndex, activeVerseIndex - 1));
+      verseDownBtn.addEventListener('click', () => moveVerse(activeVerseIndex, activeVerseIndex + 1));
+      liveMoveUpBtn.addEventListener('click', () => moveVerse(activeVerseIndex, activeVerseIndex - 1));
+      liveMoveDownBtn.addEventListener('click', () => moveVerse(activeVerseIndex, activeVerseIndex + 1));
+
+      livePrevVerseBtn.addEventListener('click', () => {
+        const groups = parseVerses(lyricsInputArea.value);
+        activeVerseIndex = (activeVerseIndex - 1 + groups.length) % groups.length;
+        activeRowIdx = 0;
+        activeColIdx = 0;
+        renderAll();
+      });
+
+      liveNextVerseBtn.addEventListener('click', () => {
+        const groups = parseVerses(lyricsInputArea.value);
+        activeVerseIndex = (activeVerseIndex + 1) % groups.length;
+        activeRowIdx = 0;
+        activeColIdx = 0;
+        renderAll();
+      });
+
+      window.addEventListener('beforeunload', persistAll);
+
+      applyGuiVisibility();
+      syncEditorToActiveSong();
+      renderEditorSongsList();
+      refreshLiveEditorDropdown();
+      renderSavedSongsSidebar();
+      updateBadges();
+      persistAll();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
